@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "requirements-validation lead reply 1.0",
+  "type": "object",
+  "required": ["unit", "set_id", "requirement_id", "strategy", "leads", "searches"],
+  "properties": {
+    "unit": {"type": "string", "minLength": 1},
+    "set_id": {"type": "string", "minLength": 1},
+    "requirement_id": {"type": "string", "minLength": 1},
+    "strategy": {"enum": ["names", "structure", "documents"]},
+    "leads": {"type": "array", "maxItems": 8, "items": {
+      "type": "object",
+      "required": ["path", "line_start", "line_end", "kind", "why"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "line_start": {"type": "integer", "minimum": 1},
+        "line_end": {"type": "integer", "minimum": 1},
+        "kind": {"enum": ["code", "docs", "test", "config"]},
+        "why": {"type": "string", "minLength": 1},
+        "near_miss": {"type": "boolean"},
+        "found_by": {"type": "object"}
+      }
+    }},
+    "searches": {"type": "array", "items": {"$ref": "#/definitions/search"}},
+    "notes": {"type": "string"},
+    "out_of_scope_observations": {"type": "array", "items": {"type": "string"}}
+  },
+  "definitions": {
+    "search": {
+      "type": "object",
+      "required": ["tool", "pattern", "scope", "hits"],
+      "properties": {
+        "tool": {"type": "string", "minLength": 1},
+        "pattern": {"type": "string", "minLength": 1},
+        "scope": {"type": "string", "minLength": 1},
+        "hits": {"type": "integer", "minimum": 0},
+        "note": {"type": "string"},
+        "dismissed": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

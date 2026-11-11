@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "requirements-validation refutation reply 1.0",
+  "type": "object",
+  "required": ["unit", "set_id", "requirement_id", "angle", "outcome"],
+  "properties": {
+    "unit": {"type": "string", "minLength": 1},
+    "set_id": {"type": "string", "minLength": 1},
+    "requirement_id": {"type": "string", "minLength": 1},
+    "angle": {"enum": ["other-path", "configuration", "clause-gap"]},
+    "outcome": {"enum": ["REFUTED", "REACHABILITY_DOUBT", "NONE_FOUND"]},
+    "clause": {"type": "integer", "minimum": 1},
+    "citations": {"type": "array", "items": {
+      "type": "object",
+      "required": ["path", "line_start", "line_end", "quote"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "line_start": {"type": "integer", "minimum": 1},
+        "line_end": {"type": "integer", "minimum": 1},
+        "quote": {"type": "string", "minLength": 1}
+      }
+    }},
+    "searches": {"type": "array", "items": {"type": "object"}},
+    "open_fact": {"type": "string"},
+    "budgetGate": {"type": "boolean"},
+    "notes": {"type": "string"},
+    "out_of_scope_observations": {"type": "array", "items": {"type": "string"}}
+  }
+}

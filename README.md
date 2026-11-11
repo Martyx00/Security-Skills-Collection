@@ -22,7 +22,7 @@ python3 install.py <agent> <target> [--skill name,name]
   | `cursor` | `.cursor/skills/` |
   | `agents` (also `codex`, `copilot`, `gemini`, `vibe`, `opencode`, `cline`, `qwen`,`muse`) | `.agents/skills/` |
 
-- Leave out `--skill` to install all five skills.
+- Leave out `--skill` to install all six skills.
 - Example: `python3 install.py claude ~/work/my-app --skill report-triage`.
 
 Alternatively, use the `skills` CLI: `npx skills add Martyx00/Security-Skills-Collection -s <skill>`.
@@ -40,6 +40,15 @@ Decides whether an inbound vulnerability report really affects this repository, 
 - Run it from the repository the report is about. Paste the report, or keep the file outside the repository or in `.report-triage/inbox/`.
 - Ask: *"Triage the vulnerability report in ~/reports/report.txt: is it real, are we affected?"*
 - You get `.report-triage/ASSESSMENT-<id>.md` with a verdict and a draft reply; you send any reply yourself. Do not commit `.report-triage/`. Reports are often embargoed, which is why the skill adds a `.gitignore` there.
+
+### requirements-validation
+
+Validates a list of requirements, a specification, acceptance criteria or a compliance checklist against the code and the documentation of the repository you are in. It answers three questions per requirement — implemented, documented, and do the two agree — and keeps them apart. The requirements are extracted by script, never by a model, so the list every verdict is read back against is a fact about what the source said. Each requirement is mapped by three independent strategies, assessed clause by clause by a validator that defaults to UNVERIFIABLE, and then challenged in both directions: a provisional "satisfied" goes to three fresh refuters, and a "not implemented" to three hunters told to find the implementation under other names. Every citation is re-read byte for byte, and the overall verdict is derived by rule, never typed. It works offline, changes nothing and sends nothing.
+
+- Run it from the repository the requirements are about. Paste the list, or point at a file (Markdown, CSV, TSV, JSON or plain text; convert YAML to JSON first). Keep the file outside the repository where you can: a copy inside it is left out of the evidence searches, and the report says so.
+- Ask: *"Validate these requirements against this repository"*, *"does the code meet the spec in ~/docs/srs.md?"*, *"which of these requirements are not implemented?"*, or for one of them: *"is REQ-12 implemented?"*
+- Narrower requests also work: *"just list the requirements"* (nothing is validated, and it says so).
+- You get `.requirements-validation/REPORT.md` and `traceability.csv` (one row per clause, with its evidence paths). Nothing is fixed and nobody is told; you decide each gap. Commit `.requirements-validation/ledger/` to keep those decisions for the next run.
 
 ### sbom-recovery
 

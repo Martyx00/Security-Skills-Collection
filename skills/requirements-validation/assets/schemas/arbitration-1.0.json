@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "requirements-validation arbitration 1.0",
+  "type": "object",
+  "required": ["unit", "set_id", "rulings"],
+  "properties": {
+    "unit": {"type": "string", "minLength": 1},
+    "set_id": {"type": "string", "minLength": 1},
+    "rulings": {"type": "array", "items": {
+      "type": "object",
+      "required": ["requirement_id", "queue_ref", "crux", "ruling", "why"],
+      "properties": {
+        "requirement_id": {"type": "string", "minLength": 1},
+        "queue_ref": {"type": "string", "minLength": 1},
+        "crux": {"type": "string", "minLength": 1},
+        "ruling": {"enum": ["UPHOLD", "OVERTURN", "REMAND", "UNVERIFIABLE"]},
+        "corrected": {"type": "array", "items": {"type": "object"}},
+        "citations": {"type": "array", "items": {"type": "object"}},
+        "remand": {"type": "object"},
+        "why": {"type": "string", "minLength": 1}
+      }
+    }},
+    "out_of_scope_observations": {"type": "array", "items": {"type": "string"}}
+  }
+}
