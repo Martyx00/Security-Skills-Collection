@@ -2931,16 +2931,16 @@ def test_reply_files(root):
     # ---- the run folders of the sibling skills are not the product either
     check("cited locations: a sibling skill's run folder is not product code",
           all(R.citable_problem(root, rel) is not None for rel in (
-              ".security-review/snapshot/src/load.c", "sbom-out/repos/x/v.c",
+              ".binary-vuln-research/work/src/load.c", "sbom-out/repos/x/v.c",
               "sbom-out-pilot/repos/y/v.c",
               ".binary-vuln-research/work/extract/0123456789ab/v.c")), "")
     sib = os.path.join(root, "audit-run")
     os.makedirs(os.path.join(sib, "stage-1"), exist_ok=True)
-    os.makedirs(os.path.join(root, ".security-review", "snapshot", "src"), exist_ok=True)
+    os.makedirs(os.path.join(root, ".binary-vuln-research", "work", "src"), exist_ok=True)
     try:
         with open(os.path.join(sib, "run-manifest.json"), "w", encoding="utf-8") as fh:
             fh.write('{"envelope": {"docsRoot": "d", "runRoot": "audit-run"}}\n')
-        for rel in ("audit-run/stage-1/x.c", ".security-review/snapshot/src/load.c"):
+        for rel in ("audit-run/stage-1/x.c", ".binary-vuln-research/work/src/load.c"):
             with open(os.path.join(root, rel), "w", encoding="utf-8") as fh:
                 fh.write("int load(void) { return 0; }\n")
         check("cited locations: a design-review run folder is known by its manifest",
@@ -2948,11 +2948,11 @@ def test_reply_files(root):
         walked = [rel for rel, _p in R.iter_files(root)]
         check("walks: the sibling run folders are not indexed, the product is",
               "src/http/parse.c" in walked and not any(
-                  rel.startswith(("audit-run/", ".security-review/")) for rel in walked),
+                  rel.startswith(("audit-run/", ".binary-vuln-research/")) for rel in walked),
               str(walked[:6]))
     finally:
         shutil.rmtree(sib, ignore_errors=True)
-        shutil.rmtree(os.path.join(root, ".security-review"), ignore_errors=True)
+        shutil.rmtree(os.path.join(root, ".binary-vuln-research"), ignore_errors=True)
     # The words are compared, not the string: the shell's quoting is the host's (single
     # quotes for a POSIX shell, double quotes on Windows), and shlex reads both.
     flags = R.search_flags_for([".report-triage", ".claude/skills/report-triage"], ["in/report.txt"])

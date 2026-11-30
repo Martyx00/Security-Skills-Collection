@@ -384,8 +384,7 @@ Never search, cite or count, as evidence about this product:
   files your role file names as your input;
 - any `<dot-folder>/skills/<name>/` holding a `SKILL.md` (installed skills
   and their fixtures), and this skill's folder wherever it is;
-- the sibling skills' run folders: `.security-review/` (its `snapshot/`
-  copies the tree), `.report-triage/`, `.binary-vuln-research/`,
+- the sibling skills' run folders: `.report-triage/`, `.binary-vuln-research/`,
   `sbom-out/`, `sbom-out-pilot/`, and a folder holding a stride-design-review
   `run-manifest.json`;
 - the in-tree copy of the requirements source, when `intake` reported one

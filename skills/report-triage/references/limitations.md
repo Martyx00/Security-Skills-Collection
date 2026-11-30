@@ -163,7 +163,7 @@ nothing in this skill claims to have closed them.
   holds a `SKILL.md`, at the workspace root and one level down: this skill's other
   copy, `.claude/skills` and `.agents/skills` both, and the three sibling skills), the
   sibling skills' run folders (at the root and one level down, so a monorepo's
-  `app/.security-review` is named) and an in-tree copy of the report. Before
+  `app/.binary-vuln-research` is named) and an in-tree copy of the report. Before
   2026-10-16 it named only this skill's own folder and the run folders at the root: in
   a project with the skills then installed for two hosts, a search for a
   C function name with those flags on the command still returned 38 skill files
@@ -182,11 +182,9 @@ nothing in this skill claims to have closed them.
   what is left: it hides nothing from a model that opens a file by its path, from
   `rg --no-ignore`, from `grep`, or from a host search tool that is not built on
   ripgrep; the Glob tool still lists the file names; **the other skills' files are
-  hidden only if each of them ships its own `.ignore`** (code-security-review's
-  fixture and reference verdicts were returned by the same search, 14 files per copy,
-  and the run folders of the sibling skills, `.security-review/snapshot/` among them,
-  are the sibling's and are not hidden by anything this skill ships), so a hunter's
-  own use of the host search tool can still show lines of the other skills;
+  hidden only if each of them ships its own `.ignore`**, and the run folders of the
+  sibling skills are the sibling's and are not hidden by anything this skill ships,
+  so a hunter's own use of the host search tool can still show lines of the other skills;
   `citable_problem` refuses to let a verdict rest on any of them, but it cannot stop a
   model reading them. A developer's `rg` in a checkout of this repository skips these
   folders too: search them with `--no-ignore`.
@@ -203,9 +201,9 @@ nothing in this skill claims to have closed them.
   that could live in a hidden tooling folder with that in mind.
 - **The run folders of the sibling skills are left out the same way.** Installed
   together, the skills of this portfolio each leave a folder in the workspace, and
-  code-security-review's `.security-review/snapshot/` is a copy of the whole tree:
-  walked, it doubled every symbol and file hit and put the copies beside the product's
-  own. `.security-review`, `sbom-out`, `sbom-out-pilot` and `.binary-vuln-research` (at any depth, by name:
+  binary-vuln-research's `.binary-vuln-research/` holds findings that quote the
+  product: walked, it would put those quotes beside the product's own lines.
+  `sbom-out`, `sbom-out-pilot` and `.binary-vuln-research` (at any depth, by name:
   `SIBLING_RUN_DIRS`) and a stride-design-review run folder (any folder holding a
   `run-manifest.json` whose `envelope` names a `runRoot` and a `docsRoot`) are not
   walked, not counted as a dirty tree, refused as a cited location, and named in

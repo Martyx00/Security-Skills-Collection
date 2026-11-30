@@ -108,17 +108,15 @@ OFFLINE_ENV = "REPORT_TRIAGE_OFFLINE"
 # `is_tooling_dir`.
 #
 # The same goes for the run folders of the sibling skills of this portfolio, which
-# are installed beside this one in a project. `.security-review/snapshot/` holds a
-# full copy of the tree, so a walk that enters it doubles every symbol and file
-# hit with a `.security-review/snapshot/...` twin, and a citation into it would
-# rest on a copy, not on the product; `.binary-vuln-research/` holds findings that
-# quote the product and vendor code extracted under `work/`. `SIBLING_RUN_DIRS` is the
+# are installed beside this one in a project. `.binary-vuln-research/` holds
+# findings that quote the product and vendor code extracted under `work/`, so a
+# walk that enters it finds product symbols in text that is not the product, and
+# a citation into it would rest on a quote, not on the product. `SIBLING_RUN_DIRS` is the
 # one list: the
 # walks skip these names (here) and `citable_problem` refuses them
 # (`_is_tooling_path`). A STRIDE run folder has no fixed name (the person picks
 # `--run-root`), so it is recognised by its manifest: `holds_design_run`.
 SIBLING_RUN_DIRS = (
-    ".security-review",     # code-security-review
     "sbom-out",             # sbom-recovery, a full run
     "sbom-out-pilot",       # sbom-recovery, a pilot run
     ".binary-vuln-research",  # binary-vuln-research
@@ -493,7 +491,7 @@ def installed_skill_dirs_present(root):
     `.agents/skills/<name>` for each of the five skills of this portfolio, so ten
     folders in a project that has them for two hosts, and whatever else is there.
     A search of the product that enters them returns their tests, their fixtures
-    (code-security-review's `tests/fixture/src/parse.c` among them) and their
+    (requirements-validation's `tests/fixture/src/auth.py` among them) and their
     reference verdicts beside the product's own lines: measured, 44 skill files
     against the product's own for one C function name. This is the same rule `is_tooling_dir` has
     for the walks (a `skills` folder directly inside a dot-folder), at the same
@@ -668,8 +666,8 @@ def is_tooling_dir(root, parent, name):
       entry-point bucket the same way if it is walked;
     * the run folder of a sibling skill installed beside this one
       (`SIBLING_RUN_DIRS`, or a stride-design-review run folder recognised by its
-      manifest: `is_sibling_run_dir`). code-security-review keeps a full snapshot
-      of the tree in its folder, which doubled every hit.
+      manifest: `is_sibling_run_dir`). binary-vuln-research keeps findings that
+      quote the product and extracted vendor code in its folder.
     """
     full = os.path.join(parent, name)
     if name == SKILL_ROOT.name or os.path.islink(full):
@@ -7750,7 +7748,7 @@ def citable_problem(root, rel, meta=None):
     `_within` only says a path is inside the repository. Inside it sit the run
     directory (the quarantined report, every packet), the installed copy of this
     skill, the other installed skills, the old bundle and the run folders of the
-    sibling skills (`.security-review/snapshot/` is a copy of the whole tree): all
+    sibling skills (`.binary-vuln-research/` quotes the product): all
     text this tool walks around, all carrying the vocabulary of the report, and
     none of it the product. A lead into any of them would be made a region of
     and excerpted into an adjudicator's packet as "code". Checked on the path as

@@ -1,8 +1,8 @@
 """The folders of the other tools that sit beside this skill in a project, for the searches of the worker role.
 
 A project install puts every skill of the portfolio into the workspace (``.claude/skills/<name>`` and ``.agents/skills/<name>``,
-one folder per host), and the sibling skills keep run folders of their own (``.security-review/snapshot/`` is a copy of the whole
-tree). A search that starts at the workspace and reads them returns their tests, their fixtures and their reference verdicts next
+one folder per host), and the sibling skills keep run folders of their own (``.binary-vuln-research/`` holds findings that quote
+the product). A search that starts at the workspace and reads them returns their tests, their fixtures and their reference verdicts next
 to the product's own lines: measured, 44 skill files against 1 product file for one C function name. None of that is the
 repository under analysis, and a role that finds it calls it evidence.
 
@@ -37,7 +37,6 @@ from typing import List
 
 SIBLING_RUN_DIRS = (
     ".report-triage",       # report-triage
-    ".security-review",     # code-security-review (a snapshot of the whole tree among others)
     "sbom-out",             # this skill, a full run
     "sbom-out-pilot",       # this skill, a pilot run
     ".binary-vuln-research",  # binary-vuln-research (findings that quote the product, extracted vendor code)
@@ -82,7 +81,7 @@ def holds_design_run(folder: str) -> bool:
 def in_package(rel: str) -> bool:
     """Is the workspace-relative path ``rel`` below a folder of the workspace that is not a dot-folder, that is inside a
     repository or a package, where whoever wrote it chose the names? (``.claude/skills/x`` is the workspace's own;
-    ``app/.claude/skills/x`` and ``app/.security-review`` are not.)"""
+    ``app/.claude/skills/x`` and ``app/.report-triage`` are not.)"""
     parts = rel.split("/")
     return len(parts) > 1 and not parts[0].startswith(".")
 

@@ -13,7 +13,7 @@ description: >-
   requirements are not implemented", or wants a traceability matrix; "is
   REQ-12 implemented, just that one" goes here too, because judging one
   requirement is an assessor unit, not your own reading. A scan with no
-  requirements belongs to code-security-review, a design review to
+  requirements belongs to security-code-review, a design review to
   stride-design-review, a vulnerability report to report-triage. Fixes
   nothing, sends nothing.
 license: MIT

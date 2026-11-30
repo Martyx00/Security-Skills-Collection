@@ -891,7 +891,7 @@ instead of skipping the check silently.
 When it passes, the output also names `replyFile` (where you write your reply,
 section 10) and `leaveOutOfSearches`: the run directory, every skill installed
 inside the repository (this one's other copy among them), the run folders of the
-sibling skills installed beside it (`.security-review`, `sbom-out`, a design-review run
+sibling skills installed beside it (`.binary-vuln-research`, `sbom-out`, a design-review run
 folder) and, on the reachability side, the copies of the report. Keep every one out
 of every search you run, with the flags the output prints as `searchFlags` (one
 set for ripgrep, one for grep: copy them, do not compose your own, because grep's

@@ -35,7 +35,7 @@ When the check passes, its output names `replyFile`, the one file you write, and
 `leaveOutOfSearches`, paths to keep out of every search you run: the run
 directory, every skill installed inside the repository (this one's other copy
 among them: `.claude/skills/<name>`, `.agents/skills/<name>`), and the run folders
-of other skills installed beside it (`.security-review`, `sbom-out`, a design-review
+of other skills installed beside it (`.binary-vuln-research`, `sbom-out`, a design-review
 run folder). Their text carries the vocabulary of the
 report you are checking, so a search that reads them finds your own instructions
 and calls them evidence. The output also prints `searchFlags`: the exact flags for

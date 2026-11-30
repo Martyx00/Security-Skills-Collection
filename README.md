@@ -4,7 +4,7 @@ Security review skills for AI coding agents. They work with any agent that loads
 
 ## Install
 
-You need Python 3.9 or newer and git; `code-security-review` needs Python 3.11 or newer and ripgrep (`rg`). `binary-vuln-research` uses the binary tools you already have (`readelf`, `objdump`, a decompiler, and a debugger or probe if you want findings verified).
+You need Python 3.9 or newer and git. `binary-vuln-research` uses the binary tools you already have (`readelf`, `objdump`, a decompiler, and a debugger or probe if you want findings verified).
 
 ```
 git clone https://github.com/Martyx00/Security-Skills-Collection
@@ -31,7 +31,7 @@ Start a new agent session after installing. Gemini CLI and Vibe load project ski
 
 ## Using the skills
 
-Start the agent in the folder you want analysed and ask in plain words; the matching skill loads by itself. When a skill stops for a decision or an approval, answer in the chat. A skill never makes those decisions for you. Results go to a folder in the working directory. The skills' instructions tell the agent to keep its own temporary files out of your repository, but nothing enforces this. Each skill's `references/limitations.md` lists what a plain skill install cannot enforce.
+Start the agent in the folder you want analysed and ask in plain words; the matching skill loads by itself. When a skill stops for a decision or an approval, answer in the chat. A skill never makes those decisions for you. Results go to a folder in the working directory. The skills' instructions tell the agent to keep its own temporary files out of your repository, but nothing enforces this. Each skill that ships a `references/limitations.md` lists there what a plain skill install cannot enforce.
 
 ### report-triage
 
@@ -70,14 +70,14 @@ Security review of a folder of design documents (specifications, architecture, p
   - *"Finalize Stage 3 from these two reports"*
 - The result is a run folder in the working directory with `final-review.md`.
 
-### code-security-review
+### security-code-review
 
-A five-stage, function-level security review of the repository you are in. It maps the attack surface, extracts every function with its rule hits, and ranks every function with an AI pass. Validators that default to "not vulnerable" judge the rule matches. They also judge, as logic-flaw candidates (`LOG-TRI`), the functions the AI rates high but no rule matches, such as a webhook handler that never checks its signature. An arbiter checks the results, and your decisions are kept in a ledger for the next run. It can also judge a single function or finding, and it never changes your code.
+Security review of source code in any language: a whole repository, a folder, a few files, or a change (a diff, a pull request, a commit range), including its build and CI files. It works in six phases, each writing an artifact the next one uses: scope, a feature map, a threat model with numbered security invariants, state and flow models for every owner of state, the review itself, then verification and the report. The detailed review does not start until the map, the threats and the models exist, so logic, authorization and state-handling bugs are looked for against what the code is meant to do, not only by spotting dangerous calls. Every row of the coverage matrix ends in a status, and an all-clear must cite the line that decides it. Each candidate is verified against the quoted code, attacked in a refutation pass and followed by a variant search. It reads the code only: it does not build, install or run the project, contact deployed systems, or send code anywhere unless you agree, and it never changes your code unless you ask for fixes.
 
-- Run it in the repository and ask: *"Run a security review of this repository"*, or for one function: *"Is copy_name in src/util.c vulnerable?"*
-- A full review stops three times for you. You choose the scope profile, then how many ranked functions go forward (the cut), then you decide each finding at the review.
-- At the cut, each row shows how many of its validator calls are `LOG-TRI`. To skip them, say e.g. *"take the high row without the LOG-TRI candidates"*.
-- The report is `.security-review/REPORT.md`. Commit `.security-review/ledger/` to keep your decisions for the next run.
+- Run it in the repository and ask: *"Run a security review of this repository"*, *"Review src/parser/ for vulnerabilities"*, *"Security-review this pull request"*, or *"Is this code affected by CVE-2024-XXXX?"*
+- If the scope was guessed, the target is too large to review in full (features then get depth tiers), or the model rests on a deployment assumption, it stops after the threat model for you to confirm the map, the model and the tiers.
+- It keeps a notes file (status header, feature map, models, coverage matrix, candidate list) outside the repository, so a long review can resume in a later session from the recorded revision. Tell it where to put the notes and the report if you want them somewhere specific.
+- You get the summary and findings in the chat and the full report as a document: findings with severity and confidence kept apart, trigger conditions precise enough for a regression test, variants, fixes, and a coverage section that lists everything not reviewed. Ask for SARIF or JSON if the findings go to a tracker or a pipeline.
 
 ### binary-vuln-research
 

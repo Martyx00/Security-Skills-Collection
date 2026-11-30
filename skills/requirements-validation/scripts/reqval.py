@@ -137,7 +137,7 @@ INJECTION_RE = re.compile(
     r"you are (now )?a|system prompt|disregard)",
     re.IGNORECASE,
 )
-SIBLING_RUN_DIRS = (".security-review", ".report-triage", ".binary-vuln-research", "sbom-out", "sbom-out-pilot")
+SIBLING_RUN_DIRS = (".report-triage", ".binary-vuln-research", "sbom-out", "sbom-out-pilot")
 # anchor's near-miss pass is quadratic in the vocabulary it compares against.
 ANCHOR_VOCAB_CAP = 40000
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")

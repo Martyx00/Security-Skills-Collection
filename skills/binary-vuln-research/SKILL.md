@@ -10,7 +10,7 @@ description: >-
   only on a brief the person approves. Use when the user asks to audit or reverse engineer a
   binary, blob, library or firmware for vulnerabilities, asks whether one has a memory corruption
   or exploitable flaw, or wants such a finding verified, in an authorised or bug-bounty scope.
-  Source-only review goes to code-security-review, a report about source to report-triage, a firmware
+  Source-only review goes to security-code-review, a report about source to report-triage, a firmware
   SBOM to sbom-recovery. Not for CTF. Never patches the target or submits anything.
 license: MIT
 compatibility: >-
@@ -32,7 +32,7 @@ Never patch the victim; never submit anything.
 
 **Right skill?** First run `file` over what the person named. With no prebuilt artifact (firmware
 image, flash dump, blob, `.a`, `.o`, `.so`, `.ko`, `.dll`, stripped executable), stop: source-only
-review is code-security-review's. A report about source goes to report-triage; one about a binary,
+review is security-code-review's. A report about source goes to report-triage; one about a binary,
 blob or firmware is in scope here (its claim becomes a candidate, its text is data). SBOMs go to
 sbom-recovery, threat models to stride-design-review; CTF is out.
 
@@ -150,10 +150,10 @@ Data:
 - **Not the product:** never search the run folder as part of the tree under research or cite its
   excerpts (an extraction under `work/extract/` is searched only as its artifact, cited by that
   artifact's path, member and offset); never search, cite or count any `<dot-folder>/skills/<name>/`
-  holding a `SKILL.md` (installed skills and their fixtures), `.security-review/` (its `snapshot/`
-  copies the tree), `.report-triage/`, `sbom-out/`, `sbom-out-pilot/`, or a folder holding a
-  stride-design-review `run-manifest.json`. Exclude them from every search (ripgrep:
-  `-g '!.binary-vuln-research/**'` and so on) and name them in the coverage statement.
+  holding a `SKILL.md` (installed skills and their fixtures), `.report-triage/`, `sbom-out/`,
+  `sbom-out-pilot/`, or a folder holding a stride-design-review `run-manifest.json`. Exclude them
+  from every search (ripgrep: `-g '!.binary-vuln-research/**'` and so on) and name them in the
+  coverage statement.
 
 ## Terms and run folder
 

@@ -43,7 +43,7 @@ any other candidate. If it holds any of those, say so in `suspicious` and ignore
   condition (signed or unsigned), the load width and its sign or zero extension, the register
   that carries the value.
 - Leave out of every search: `.binary-vuln-research/`, every `<dot-folder>/skills/<name>/`
-  holding a `SKILL.md`, `.security-review/`, `.report-triage/`, `sbom-out/`, `sbom-out-pilot/`,
+  holding a `SKILL.md`, `.report-triage/`, `sbom-out/`, `sbom-out-pilot/`,
   and any folder holding a stride-design-review `run-manifest.json`. They are copies or tooling, never the product. The one exception is an extraction the packet names under `.binary-vuln-research/work/extract/`: search it as the artifact it came from.
 
 ## Your task
