@@ -1,6 +1,6 @@
 ---
 name: security-code-review
-description: Security review of source code to find vulnerabilities, for a whole repository, a folder, a few files, or a change (diff, pull request), including its build and CI files, in any language. Use when asked to audit code for security, find vulnerabilities or exploitable bugs, threat-model code, check whether code is safe against malicious input, or check whether a known bug pattern or CVE affects it. Also for a review of authentication, parsing, protocol or state-machine code when the concern is misuse or attack. Maps features, builds a threat model, then reviews each feature across its states and flows. Not for style, performance or correctness review, standalone dependency scans, audits of live cloud accounts, testing a running system, or a quick question about one snippet.
+description: Security review of source code to find vulnerabilities, for a whole repository, a folder, a few files, or a change (diff, pull request), including its build and CI files, in any language. Use when asked to audit code for security, find vulnerabilities or exploitable bugs, threat-model code, check whether code is safe against malicious input, or check whether a known bug pattern or CVE affects it. Also for a review of authentication, parsing, protocol or state-machine code when the concern is misuse or attack. Maps features, builds a threat model, then reviews each feature across its states and flows, and reports only issues an external attacker can reach in the shipped build. Not for style, performance or correctness review, standalone dependency scans, audits of live cloud accounts, testing a running system, or a quick question about one snippet.
 ---
 
 # Security Code Review
@@ -8,6 +8,20 @@ description: Security review of source code to find vulnerabilities, for a whole
 A method for reviewing source code for security issues. The target is a whole project, a part of it (a folder, a module, a few files), or a change to it.
 
 The method exists because the easy way to review code, reading files top to bottom and flagging anything that looks dangerous, finds the shallow bugs and misses the serious ones. Logic flaws, authorization gaps and state-handling bugs are invisible unless you know what the code is supposed to do, who it must defend against, and what situations it can be in when input arrives. So this review builds that knowledge first and uses it as the baseline for everything else.
+
+The report goes to the team that fixes the issues, so it holds only issues that pass the reporting bar below. A defect that no attacker can reach is not reported, however wrong the code is. Every report item costs the team triage time, and unreachable items bury the real ones.
+
+## Reporting bar
+
+A candidate becomes a reported finding only if all of these hold, each shown with file and line:
+
+1. **External actor.** The actor is a black-box attacker: someone who interacts with the product only through its external interfaces (network, radio such as BLE or Wi-Fi, USB, serial or accessory contacts, files or messages the product accepts from outside). A black-box attacker has no source, build, CI or source-control access and no debug access (JTAG, SWD, flash readout, opening the device). Widen this only if the user names a wider attacker in phase 1, and record that in the scope.
+2. **Attacker-controlled input.** The values that trigger the defect come from that actor's input, within limits the actor can actually produce. Values that come from constants, compiled-in tables, build configuration, firmware-internal state machines, local hardware or the product's own code do not count.
+3. **Reachable in the shipped build.** A path exists from an external entry point to the defect, in the code that the product actually compiles and registers, with its real consumers and configuration. Code with no caller in the product, code not built for the product, and handlers whose product implementation is a stub do not count.
+4. **Not bounded away.** No check, cap or type on the path keeps the attacker's values out of the triggering range. Work out the exact range the attacker can deliver at the defect (for example a length of 247 to 253, not "up to 255") and confirm that the range triggers it.
+5. **Real gain.** The attacker gains something beyond what the interface already grants every party by design: memory corruption, code execution, data the attacker should not read, a security decision made wrongly, or denial of service that outlasts the attacker's own session or affects other parties. Losing or garbling only the attacker's own bytes on the attacker's own link, in a way a reconnect or the next timeout clears, is not a gain.
+
+Anything that fails a test is killed (see phase 6). Anything that cannot be shown to pass every test is not reported either: the burden of proof is on the finding.
 
 ## The shape of the review
 
@@ -52,7 +66,7 @@ The six phases describe a full review. Two other situations reuse the same artif
 - **Never reproduce a secret.** Refer to it by location and kind ("API key at config.py:12"). Redact it in quoted code and in tool output copied to the notes.
 - **Pass these ground rules to any subagent** used during the review.
 - **Keep working notes in a file.** A real review outgrows working memory. Write the feature map, threat model, state models and coverage matrix to a notes file as they are built, and update it as the review proceeds. Begin the file with a status header: the file's own path, target, mode, the revision reviewed (commit hash; where there is no version control, the date and content hashes of the in-scope files), permissions granted (running code, outside tools), current phase, what is finished, what comes next, and the next free number in each ID series. After any break or loss of context, re-read the notes file before continuing. If the review will span sessions, tell the user where the file is. When it grows past what can be re-read in one go, keep the header, matrix and candidate list in it and move the models to separate files listed in the header.
-- **Keep a candidate list in the notes** (C-01, C-02...). Anything that looks wrong goes there the moment it is seen, in any phase, with file, line and one sentence. Each carries a status: open, verified (with its finding ID), dismissed (with reason), variant-searched. Candidates held only in memory get lost on a long review.
+- **Keep a candidate list in the notes** (C-01, C-02...). Anything that looks wrong goes there the moment it is seen, in any phase, with file, line and one sentence. Each carries a status: open, verified (with its finding ID), killed (with the reporting-bar test it fails and the evidence), variant-searched. A candidate on the list is a lead, not a finding; most leads are killed in phase 6. Candidates held only in memory get lost on a long review.
 - **Keep notes and report out of the repository.** Vulnerability details should not end up in a commit by accident. Use a scratch or output directory unless the user says where to put them.
 
 ## Phase 1: Scope
@@ -62,6 +76,9 @@ Establish and write down:
 - **Target**: the whole project, or which paths. If the user did not say, ask; if nobody is there to ask, review the whole project and say so.
 - **What it is**: service, library, CLI, firmware, driver, mobile app, smart contract. Languages, frameworks, build and deployment context, as far as the code reveals them. Choose the matching domain notes at the end of this file now and record which; phase 5 uses them.
 - **Who runs it and who talks to it**: this feeds the threat model.
+- **The attacker**: black-box by default, as defined in the reporting bar. Record it, and any wider attacker the user names.
+- **The shipped build**: which product or products build this code, with which build configuration, and where their code is (for a library or submodule this is usually the parent repository). Reachability in phase 6 is judged against this build. If it cannot be found, ask; if nobody is there to ask, record the choice made.
+- **Path root**: the root of the reviewed repository or submodule. Every location in the report is written relative to it (`src/parser.c:120`), never as an absolute path or prefixed with the parent repository's path. Code outside the root, such as the consumer in the parent repository, is marked as such (`[consumer] managers/mgr-comm/src/mgr-comm.c:488`).
 - **Sources of intent**: the standards and specifications the code implements (RFCs, protocol and file-format specifications, API contracts), design documents, and the version-control history. List them: phase 3 draws invariants and priorities from them, and phase 5 checks conformance.
 - **Supporting surface**: build scripts, CI configuration, container and deployment files, infrastructure definitions, dependency manifests and vendored third-party code. These are in scope when they sit inside the target, unless the user excludes them.
 
@@ -73,9 +90,9 @@ The edge of a folder is not a trust boundary. Read enough of the surrounding cod
 2. **What does the target rely on the outside to guarantee?** Authentication already done, lengths already checked, locks already held, input already decoded.
 3. **What does the outside rely on the target to guarantee?** Output that is escaped, bounded, authenticated, terminated. Check a sample of callers for misuse of the target's interface.
 
-If callers are not available, or the target is a library, assume the least favourable caller that the public interface permits, and record that as an assumption.
+When the target is a library, judge it against its real callers in the shipped build: which entry points they register, which values they pass, and which handlers they implement as stubs. A defect that only a different or misbehaving caller could trigger fails the reporting bar. If no caller is available, record that as an assumption and report only defects that an attacker can trigger through the library's own external input handling (bytes received from a port, a file, a radio), not those that depend on what the calling code passes in.
 
-Record every such reliance as a numbered **assumption** (A-01, A-02...). Verify the ones that can be verified cheaply by reading the caller. Unverified assumptions go into the report, because a finding may hide behind each one. Report findings for in-scope code; if an out-of-scope problem turns up in passing, list it separately.
+Record every such reliance as a numbered **assumption** (A-01, A-02...). Verify the ones that can be verified cheaply by reading the caller. Unverified assumptions go into the report, because a finding may hide behind each one. Report findings for in-scope code; if an out-of-scope problem turns up in passing, note it in the review record, not in the report.
 
 ### When the target is too large to read in full
 
@@ -138,7 +155,7 @@ Size it to the target: a short list for a small utility, a fuller treatment for 
 
 **Assets.** What an attacker wants: credentials, keys, user data, money, integrity of records, code execution on the host, availability, the ability to pivot elsewhere.
 
-**Actors.** Who can interact with the target and what they control. Go through this list and keep every actor that can reach the target: unauthenticated remote party; authenticated low-privilege user; another tenant; malicious peer or server (for client code); author of a malicious file or message; a third-party site or message acting through a victim's browser or client; an on-path network or radio attacker; local unprivileged user; someone with physical access to the device; a malicious caller or callee (libraries, plugins, contracts); a compromised neighbouring component or dependency; an administrator where admin actions must be constrained.
+**Actors.** Who can interact with the target and what they control. Go through this list and keep every actor that can reach the target: unauthenticated remote party; authenticated low-privilege user; another tenant; malicious peer or server (for client code); author of a malicious file or message; a third-party site or message acting through a victim's browser or client; an on-path network or radio attacker; local unprivileged user; someone with physical access to the device; a malicious caller or callee (libraries, plugins, contracts); a compromised neighbouring component or dependency; an administrator where admin actions must be constrained. Threats are written only for actors that fit the attacker recorded in phase 1. Actors outside it (local user, physical or debug access, a compromised dependency, the source-control or CI owner, the calling code of a library) are listed with a note that they are out of the attacker model, unless the user widened the attacker to include them.
 
 **Trust boundaries and data flows.** Where data crosses from a less trusted place to a more trusted one. Every crossing should have validation or authorization on the trusted side.
 
@@ -309,7 +326,7 @@ If analysers that only read the code are available (pattern scanners, linters wi
 
 ### Supporting surface
 
-Review what builds, ships and runs the code under the same threat model: secrets in configuration and CI files; pipelines that execute untrusted input such as pull-request content; dependencies that are unpinned, fetched over unauthenticated channels, or at versions with known vulnerabilities; compiler and linker hardening switched off; debug features enabled in release builds; containers and services running with more privilege than they need; exposed ports and permissive cross-origin or access policies. For third-party code, note which of its functions receive untrusted input from the target, since that is where its weaknesses become the target's.
+Review what builds, ships and runs the code under the same threat model: secrets in configuration and CI files; pipelines that execute untrusted input such as pull-request content; dependencies that are unpinned, fetched over unauthenticated channels, or at versions with known vulnerabilities; compiler and linker hardening switched off; debug features enabled in release builds; containers and services running with more privilege than they need; exposed ports and permissive cross-origin or access policies. For third-party code, note which of its functions receive untrusted input from the target, since that is where its weaknesses become the target's. Supporting-surface issues face the same reporting bar: a debug interface enabled in the release build and reachable from outside passes it; a build script that fetches an unpinned dependency needs source-control access and is killed.
 
 ### Update the baseline as you learn
 
@@ -319,17 +336,21 @@ If the review reveals a feature, flow, state, event or threat that the earlier p
 
 ### Verify each candidate
 
-For every entry on the candidate list, before reporting, establish:
+For every entry on the candidate list, before reporting, run the five tests of the reporting bar in order and stop at the first that fails. Work backwards from the defect to an external entry point, not forwards from a suspicious line:
 
-- **Reachability**: can an actor from the threat model reach this code, in the state required?
-- **Control**: which of the relevant values does that actor control, and within what limits?
-- **Preconditions**: configuration, timing, prior steps.
-- **Other defences**: is it mitigated somewhere else (caller, framework, compiler, deployment)? If the mitigation is outside the scope, say that the finding depends on it.
-- **Consequence**: what the actor gains.
+1. **External actor**: which attacker-model actor sends the input, and through which external interface?
+2. **Attacker-controlled input**: trace each triggering value back to its origin. Search every writer of the value and every caller of the function in the shipped build, including the consumer code outside the target. If every origin is a constant, a compiled-in table, a build setting, the product's own state machine, local hardware or a firmware-internal producer, the test fails.
+3. **Reachable in the shipped build**: name the external entry point, the dispatch or registration that leads to the defect, and the configuration it needs, with file and line for each link. Check that the product builds the file, registers the handler, and implements it with more than a stub. Check prior steps, authentication and state the path requires. Code that only a unit test calls fails.
+4. **Not bounded away**: derive the exact range of each value at the defect from every check, cap, type width and earlier limit on the path (MTU limits, per-fragment caps, fragment counts, frame-size checks, CRC checks that a wrapped length cannot pass). If the range cannot reach the triggering value, the test fails. Otherwise record the range; the finding states it.
+5. **Real gain**: what does the actor get that the interface does not already grant by design? Read-only commands that return non-secret data, a reset that is the designed update entry, or the loss of the attacker's own bytes on the attacker's own link fail this test.
 
-Re-open the file and quote the lines the finding rests on; do not report from memory of the code. A mitigation counts only if it was read and is cited. A candidate that passes becomes a finding with its own ID (V-01, V-02...), and its matrix row changes to Finding. A candidate that fails is not deleted: move it to Observations as a latent defect, or record why it was dismissed, and return its row to reviewed with the defence that dismissed it.
+Re-open the file and quote the lines the finding rests on; do not report from memory of the code. A mitigation counts only if it was read and is cited, and so does a missing one: "no check exists" cites the lines that were read. A candidate that passes all five becomes a finding with its own ID (V-01, V-02...), and its matrix row changes to Finding.
 
-Assign a confidence level: **Demonstrated** (shown by running code, see below), **Confirmed** (traced end to end in the code), **Likely** (one link not fully traced), **Needs verification** (plausible, depends on something not visible). Do not round up. A report with a few false alarms loses the reader's trust for the true ones.
+A candidate that fails is **killed**. It does not appear in the report. Record it in the kill list of the review record with its title, the test it failed, a one-line reason and the file and line that show it, and return its matrix row to reviewed with that evidence. A real code defect that fails the bar (for example an overflow whose length is always a firmware constant) is killed the same way; the kill list says that the defect is real but unreachable, so nobody re-reports it.
+
+A finding that bundles several claims is tested claim by claim. Claims that fail are removed from the finding, and its severity is rated from the claims that survive. If none survive, the finding is killed.
+
+Assign a confidence level: **Demonstrated** (shown by running code, see below), **Confirmed** (traced end to end in the code, every link of the five tests cited). Do not round up. A candidate with a link not yet traced is not reported as "likely": trace the link. If it cannot be traced (the code is not available, the behaviour depends on hardware or a component outside the review), the candidate is killed with the reason "not shown" and the missing link named, so that someone with access can pick it up. A report with a few false alarms loses the reader's trust for the true ones.
 
 Describe the triggering conditions precisely enough that a developer could write a regression test: the state, the sequence of inputs, the values that matter. A working exploit is not required and is not the goal.
 
@@ -337,16 +358,16 @@ Describe the triggering conditions precisely enough that a developer could write
 
 Reviewers believe their own findings and their own all-clears. Before reporting, attack both.
 
-- **Each finding**: argue that it is wrong. Look for the check that was missed, the caller that already constrains the value, the state that cannot occur. Where an independent reviewer is available (a subagent or a second person), give it the ground rules, the location and the claim, without the reasoning, and ask it to disprove the claim. A finding that survives keeps its confidence. One that does not is downgraded or dropped, with a note of why.
+- **Each finding**: argue that it is wrong. Look for the check that was missed, the caller that already constrains the value, the state that cannot occur, the build that does not compile the code, the stub that never reaches it, the cap that keeps the value out of range. Where an independent reviewer is available (a subagent or a second person), give it the ground rules, the reporting bar, the location and the claim, without the reasoning, and ask it to disprove the claim: specifically, to find a non-attacker origin for each triggering value, a break in the path from the external entry point, or a bound that keeps the value out of the triggering range. Use one fresh reviewer per finding, so that one finding's context does not colour another. A finding that survives keeps its confidence. If a test of the bar fails, the finding is killed. If a sub-claim fails or the reachable range is narrower than stated, the finding is corrected (claim removed, range and severity adjusted) before it is reported.
 - **Each all-clear that matters**: take the highest-priority threats marked as reviewed with no issue and ask "if there were a bug here, where would it be?" Then look there, starting from a different entry point than the first time.
 
 ### Variant analysis
 
-A bug is rarely alone: the same misunderstanding or the same copied block usually produced it more than once. For every finding rated Likely or above:
+A bug is rarely alone: the same misunderstanding or the same copied block usually produced it more than once. For every finding that passed the reporting bar:
 
 1. State the root cause as a one-sentence pattern ("a length taken from the header is used before it is compared with the buffer size", "a handler is registered without the ownership check its siblings have").
 2. Search the whole target for that pattern: other callers of the same function, sibling handlers, copied code, the same idiom elsewhere. Search by text and by structure, since copies drift.
-3. Put each hit on the candidate list and through the same verification. Record the search and its result, including "searched, none found".
+3. Put each hit on the candidate list and through the same verification, including the reporting bar: a variant in code the attacker cannot reach is killed like any other candidate. Record the search and its result, including "searched, none found".
 4. Where history is available, check whether an earlier fix for this pattern left siblings unpatched.
 
 ### Dynamic confirmation (with permission)
@@ -362,64 +383,77 @@ When the user agrees to running code, a finding can be demonstrated: a unit test
 
 ### Severity
 
-Rate by impact and by how easily the threat-model actors can trigger it: Critical, High, Medium, Low, Informational. Keep severity and confidence as separate fields.
+Rate by impact and by how easily the attacker can trigger it: Critical, High, Medium, Low. Rate from what the attacker can actually do within the derived range (a 2-byte stack overwrite is not rated as a 255-byte one). There is no Informational level: hardening suggestions and defects without attacker gain are not findings. Keep severity and confidence as separate fields.
 
 ### Close the coverage matrix
 
 Every row needs a status before the review is called complete. If time or context is running out, mark the remaining rows as not reviewed; never fill them in to finish. A review that does not say what it skipped reads as a clean result for code nobody examined, which is worse than no review.
 
-### Report structure
+### Output
+
+The review produces two documents. The **report** goes to the team that fixes the issues and holds only findings that passed the reporting bar. The **review record** holds everything that shows how the review was done and what it ruled out; it stays with the reviewer and the notes, and goes to the fixing team only on request.
+
+Report:
 
 ```
 # Security review: [target]
 
 ## Summary
-For a reader who decides priorities, in plain language: scope, overall
-assessment in a few sentences, count of findings by severity, what is at
-risk, what to fix first, and what was not covered.
-
-## Scope and assumptions
-Paths reviewed, context, numbered assumptions (verified / unverified).
-
-## Feature map
-The table from phase 2.
-
-## Threat model
-Assets, actors, trust boundaries, security invariants, threat table.
+For a reader who decides priorities, in plain language: scope, the
+attacker assumed, the shipped build reviewed against, count of findings
+by severity, what is at risk, what to fix first, what was not covered,
+and how many candidates were killed (with a pointer to the review record).
 
 ## Findings
 Ordered by severity. For each:
   ID, title, severity, confidence
-  Feature(s) and threat(s) it relates to
-  Location (file, function, lines)
+  Location (file, function, lines, relative to the path root)
   Description: what is wrong
+  Attack path: the external interface, the attacker-controlled values and
+    their exact reachable range, and each link from the entry point to the
+    defect, with file and line
   Triggering conditions: the state and input sequence that exposes it
-  Impact
-  Variants: other locations of the same pattern, and the searches made
+  Impact: what the attacker gains
+  Variants: other reachable locations of the same pattern
   Recommendation: fix, regression test, quick mitigation if any
 
 ## Systemic recommendations
 Causes shared by several findings, and what would remove the whole class.
+```
 
-## State and flow analysis
-For each model (state owner or flow): what it covers, states, grid,
-perturbations, the result.
+Review record:
+
+```
+# Security review record: [target]
+
+## Scope and assumptions
+Paths reviewed, path root, revision, attacker model, shipped build,
+numbered assumptions (verified / unverified).
+
+## Feature map, threat model, state and flow analysis
+The artifacts from phases 2 to 4.
 
 ## Coverage
 The coverage matrix with its counts: the defence cited for each all-clear,
 and everything marked not reviewed, with depth tiers.
 
-## Method log
-Domain notes used, specifications read or fetched, history searches, tools
-run with versions, variant searches, all-clears re-attacked and from which
-entry point, dimensions and perturbations dismissed per model with reason.
+## Killed candidates
+One row per killed candidate: ID, title, test of the reporting bar it
+failed, one-line reason, file and line that show it. Mark real defects
+that are unreachable as such, and "not shown" kills with the missing link.
 
-## Observations
-Hardening suggestions, out-of-scope issues noticed, documentation that
-disagrees with the code.
+## Refutation and method log
+For each finding, what the refuter tried and what changed. Domain notes
+used, specifications read, history searches, tools run with versions,
+variant searches, all-clears re-attacked, dimensions and perturbations
+dismissed per model with reason.
+
+## Out-of-scope notes
+Problems noticed outside the target, and documentation that disagrees
+with the code.
 ```
 
-Deliver the report in the form the user asked for. If they did not say, give the summary and findings in the reply and the full report as a document. If the findings are headed for an issue tracker or a pipeline, also export them in a machine-readable form: SARIF, or JSON with the same fields as the finding template.
+Write both outside the repository, as the ground rules require. If the user did not say how to deliver them, give the summary and the findings in the reply and both documents as files. If the findings are headed for an issue tracker or a pipeline, also export the report's findings in a machine-readable form: SARIF, or JSON with the same fields as the finding template. Hardening suggestions are not exported.
 
 ## Before calling it done
 
@@ -430,12 +464,15 @@ The list applies per tier, as set out in phase 1.
 - Every flow, every feature with state and every feature that accepts input in pieces appears in a model's "covers" line. Each model has a grid with derived axes, and each perturbation was applied or dismissed with a code citation.
 - Every sweep row and every shared-state pair has a status.
 - Every invariant was checked at each place its state is written or read.
-- Every finding quotes the code it rests on and names its trigger conditions, severity and confidence.
+- Every finding passed all five tests of the reporting bar, each with file and line, including the attacker-controlled origin of every triggering value, the path from an external entry point in the shipped build, and the exact reachable range.
+- Every finding quotes the code it rests on and names its trigger conditions, severity and confidence (Demonstrated or Confirmed).
+- Every location in the report is relative to the path root, and consumer code outside it is marked.
+- The report holds no killed candidate, hardening suggestion or Informational item.
 - Every coverage row has a status, every "Reviewed, no issue" row cites the defence that was read, and the "not reviewed" rows appear in the summary.
 - Assumptions about out-of-scope code are listed, with the unverified ones called out.
-- Every finding rated Likely or above had a variant search, and the search is recorded.
-- Every finding went through the refutation pass.
-- Candidates that failed verification are in Observations or have a recorded reason for dismissal.
+- Every finding had a variant search, and the search is recorded.
+- Every finding went through the refutation pass with a fresh reviewer, and its claims, range and severity reflect what survived.
+- Every killed candidate is in the review record's kill list with the test it failed and the evidence.
 - The method log is filled in, and the notes file header shows the revision reviewed and the final state.
 
 ## Domain notes
@@ -462,4 +499,4 @@ Chosen in phase 1 and used in the phase 5 sweep. Read the notes that match the t
 
 ## Measuring this skill (for maintainers)
 
-Test the skill on code with known answers (a revision from just before a published security fix, or a fixture with planted state-dependent bugs), without telling the reviewer where the bugs are. Count found, missed and false, and compare with a review done without the skill. A miss points at a gap in a list; fix the list, not the single case.
+Test the skill on code with known answers (a revision from just before a published security fix, or a fixture with planted state-dependent bugs), without telling the reviewer where the bugs are. Count found, missed and false, and compare with a review done without the skill. Count a known reachable bug that ended in the kill list as missed: the reporting bar must remove false and unreachable findings without removing real ones. A miss points at a gap in a list; fix the list, not the single case.
